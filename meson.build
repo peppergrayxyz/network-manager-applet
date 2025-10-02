@@ -102,7 +102,22 @@ endif
 add_project_arguments(common_flags, language: 'c')
 add_project_link_arguments(common_ldflags, language: 'c')
 
-linker_script_ver = join_paths(meson.source_root(), 'linker-script-binary.ver')
+# symbols
+has_io_stdin_used = cc.links('''
+  extern int _IO_stdin_used;
+  int main(void) {
+    return (int)(long)&_IO_stdin_used;
+  }
+''')
+
+linker_config = configuration_data()
+linker_config.set('IO_STDIN_USED_LINE', has_io_stdin_used ? '  _IO_stdin_used;' : '')
+
+linker_script_ver = configure_file(
+  input: 'linker-script-binary.ver.in',
+  output: 'linker-script-binary.ver',
+  configuration: linker_config,
+)
 
 gio_dep = dependency('gio-2.0', version: '>= 2.40')
 gmodule_export_dep = dependency('gmodule-export-2.0')
